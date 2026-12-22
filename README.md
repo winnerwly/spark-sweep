@@ -35,6 +35,8 @@ npm run tauri dev
 
 推送与项目版本对应的标签（如 `v0.2.4`）会触发 [Release 工作流](.github/workflows/release.yml)。GitHub Actions 在 Windows 和 macOS 上分别测试并打包，两端成功后才创建公开 Release，附带安装包和 `SHA256SUMS.txt`。发布说明取自 `docs/releases/<标签>.md`，缺省时由 GitHub 自动生成。普通分支提交不会触发发布。
 
+如果构建失败且尚未发布，可将修复后的工作流推到对应的 `release/v0.2.4` 这类重试分支。重试只从已有标签取源码，不会移动标签或覆盖已发布的版本。
+
 ## 验证
 
 - `npm test` 运行规则测试。

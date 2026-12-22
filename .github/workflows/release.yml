@@ -3,6 +3,8 @@ name: Release
 on:
   push:
     tags: ["v*.*.*"]
+    # Recover failed builds using an existing tag without moving it.
+    branches: ["release/v*.*.*"]
 
 permissions:
   contents: read
@@ -17,11 +19,15 @@ jobs:
           - platform: windows-x64
             runner: windows-latest
           - platform: macos-universal
-            runner: macos-latest
+            runner: macos-26-intel
     runs-on: ${{ matrix.runner }}
     steps:
+      - name: Select release tag
+        shell: bash
+        run: echo "RELEASE_TAG=${GITHUB_REF_NAME#release/}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -31,7 +37,7 @@ jobs:
         shell: bash
         run: |
           version=$(node -p "require('./package.json').version")
-          test "$GITHUB_REF_NAME" = "v$version"
+          test "$RELEASE_TAG" = "v$version"
           test "$(node -p "require('./src-tauri/tauri.conf.json').version")" = "$version"
           npm ci
           mkdir installers
@@ -44,7 +50,7 @@ jobs:
           rustup target add x86_64-pc-windows-msvc
           npm run tauri build -- --target x86_64-pc-windows-msvc --bundles nsis
           cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe \
-            "installers/SparkSweep-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+            "installers/SparkSweep-${RELEASE_TAG}-windows-x64-setup.exe"
       - name: Build and verify universal macOS disk image
         if: runner.os == 'macOS'
         shell: bash
@@ -53,7 +59,7 @@ jobs:
           npm run tauri build -- --target universal-apple-darwin --bundles app
           stage=$(mktemp -d)
           app="$stage/扫雷.app"
-          dmg="installers/SparkSweep-${GITHUB_REF_NAME}-macos-universal.dmg"
+          dmg="installers/SparkSweep-${RELEASE_TAG}-macos-universal.dmg"
           ditto src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app "$app"
           lipo "$app/Contents/MacOS/saolei" -verify_arch x86_64 arm64
           codesign --force --sign - "$app"
@@ -76,8 +82,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Select release tag
+        shell: bash
+        run: echo "RELEASE_TAG=${GITHUB_REF_NAME#release/}" >> "$GITHUB_ENV"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -88,16 +98,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          dmg="SparkSweep-${GITHUB_REF_NAME}-macos-universal.dmg"
-          exe="SparkSweep-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+          dmg="SparkSweep-${RELEASE_TAG}-macos-universal.dmg"
+          exe="SparkSweep-${RELEASE_TAG}-windows-x64-setup.exe"
           test -s "$dmg" && test -s "$exe"
           sha256sum "$dmg" "$exe" > SHA256SUMS.txt
-          notes="../docs/releases/${GITHUB_REF_NAME}.md"
+          notes="../docs/releases/${RELEASE_TAG}.md"
           if [[ -s "$notes" ]]; then
             args=(--notes-file "$notes")
           else
             args=(--generate-notes)
           fi
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "SparkSweep 星火扫雷 $GITHUB_REF_NAME" "${args[@]}" \
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SparkSweep 星火扫雷 $RELEASE_TAG" "${args[@]}" \
             "$dmg" "$exe" SHA256SUMS.txt
