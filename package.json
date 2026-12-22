@@ -1,0 +1,30 @@
+{
+  "name": "saolei",
+  "version": "0.2.4",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:ui": "node tests/ui.mjs",
+    "test:explosion": "node tests/explosion.mjs",
+    "bench:master": "node tests/master.mjs",
+    "test:number": "node tests/number-motion.mjs",
+    "bench:interaction": "node tests/interaction-perf.mjs",
+    "test:wave": "node tests/wave.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.48"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vue-tsc": "^3.4.4"
+  }
+}
