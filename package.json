@@ -7,13 +7,14 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "tauri": "tauri",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "test:ui": "node tests/ui.mjs",
-    "test:explosion": "node tests/explosion.mjs",
-    "bench:master": "node tests/master.mjs",
-    "test:number": "node tests/number-motion.mjs",
-    "bench:interaction": "node tests/interaction-perf.mjs",
-    "test:wave": "node tests/wave.mjs"
+    "test": "node --experimental-strip-types --test tests/unit/*.test.mjs",
+    "test:e2e": "npm run test:ui && npm run test:number && npm run test:wave && npm run test:explosion",
+    "test:ui": "node tests/e2e/ui.mjs",
+    "test:number": "node tests/e2e/number-motion.mjs",
+    "test:wave": "node tests/e2e/wave.mjs",
+    "test:explosion": "node tests/e2e/explosion.mjs",
+    "bench:master": "node tests/bench/master.mjs",
+    "bench:interaction": "node tests/bench/interaction-perf.mjs"
   },
   "dependencies": {
     "vue": "^3.5.48"

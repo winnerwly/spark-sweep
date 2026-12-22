@@ -1,0 +1,201 @@
+.play {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 0;
+  background: radial-gradient(ellipse at 50% 45%, #232326, #141416 80%);
+}
+.well {
+  overflow: auto;
+  padding: 3px 4px 10px;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #52525b transparent;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#board {
+  --tile-size: var(--preset-tile-size, 38px);
+  --frame: 20px;
+  --pad: 9px;
+  position: relative;
+  width: calc(var(--columns, 9) * var(--tile-size) + var(--frame));
+  padding: var(--pad);
+  border: 1px solid #3a3a3e;
+  border-radius: 17px;
+  background: #09090b;
+  box-shadow: inset 0 2px 7px rgba(0, 0, 0, 0.53);
+  margin: auto;
+  contain: layout;
+  flex: none;
+}
+#board::before {
+  content: "";
+  position: absolute;
+  inset: var(--pad);
+  pointer-events: none;
+  background: var(--cover) repeat;
+  background-size: var(--tile-size) var(--tile-size);
+}
+.board-row {
+  display: flex;
+  height: var(--tile-size);
+}
+
+.cell {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: var(--tile-size);
+  height: var(--tile-size);
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #fafafa;
+  background: none;
+  font:
+    700 16px/1 Consolas,
+    "Segoe UI",
+    monospace;
+  font-size: min(18px, calc(var(--tile-size) * 0.68));
+  --icon-size: min(19px, calc(var(--tile-size) * 0.78));
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.cell > * {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* Board and cell states */
+#board[data-state="won"] {
+  border-color: #facc15;
+}
+#board[data-state="lost"] {
+  border-color: #ae5a35;
+  box-shadow:
+    0 0 0 1px #a14628,
+    0 0 18px #de4c1c28;
+}
+#board:not(.keyboard) .cell:focus {
+  outline: none;
+}
+#board.keyboard .cell:focus {
+  outline: 2px solid #facc15;
+  outline-offset: -3px;
+}
+.cell.open,
+.cell.mine,
+.cell.wrong {
+  border: 1px solid #202024;
+  background: #131316;
+  box-shadow: none;
+}
+.cell.open:not(.n0) {
+  background: #18181b;
+}
+.cell.flag {
+  color: #facc15;
+  background: #2d2817;
+}
+.cell.mine {
+  color: #ffc787;
+  background: #55291c var(--mine) center/100% 100% no-repeat;
+}
+.cell.hit,
+.cell.wrong {
+  border-color: #d77142;
+  color: #fff0ce;
+  background: #923c23;
+}
+.cell.automatic {
+  background: #2d2817 var(--auto-flag) center/100% 100% no-repeat;
+}
+#board .cell.hit {
+  z-index: 3;
+  background: #e44913 var(--hit) center/100% 100% no-repeat;
+  color: #fff8d4;
+  border-color: #fff3a1;
+  box-shadow:
+    0 0 0 1px #ff991b,
+    0 0 14px #ff691cbd;
+}
+.cell.n1 {
+  color: #96c8ff;
+}
+.cell.n2 {
+  color: #a4da9e;
+}
+.cell.n3 {
+  color: #ffad9d;
+}
+.cell.n4 {
+  color: #cdb3ff;
+}
+.cell.n5 {
+  color: #ffcb8e;
+}
+.cell.n6 {
+  color: #91ded3;
+}
+.cell.n7 {
+  color: #f5dfad;
+}
+.cell.n8 {
+  color: #d0bea3;
+}
+#board[data-ended] .cell,
+.cell.open.n0 {
+  cursor: default;
+}
+
+/* Hover, press and flag preview */
+@media (hover: hover) and (pointer: fine) {
+  #board:not(.keyboard):not([data-ended]) .cell:not(.open):hover {
+    border-color: #facc15;
+    border-radius: min(5px, calc(var(--tile-size) * 0.14));
+    background: #373220;
+    box-shadow:
+      0 2px 6px rgba(0, 0, 0, 0.54),
+      inset 0 0 0 1px rgba(250, 204, 21, 0.18);
+  }
+  #board:not(.keyboard):not([data-ended])
+    :where(.cell.open:not(.n0):not(.pressing):not(.responding):hover) {
+    background: #26262b;
+    box-shadow: inset 0 0 0 1px #52525b;
+  }
+}
+#board:not([data-ended]):not(.keyboard) .cell:not(.open):active {
+  background: #211e13;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.58);
+}
+:is(
+  #board.marking.keyboard .cell:not(.open):not(.flag):focus,
+  #board.marking:not(.keyboard) .cell:not(.open):not(.flag):hover
+)::before {
+  content: "";
+  position: absolute;
+  width: 55%;
+  height: 55%;
+  background: center/contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23facc15' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 21V4m0 1c4-4 8 4 14 0v10c-6 4-10-4-14 0'/%3E%3C/svg%3E");
+  opacity: 0.62;
+  pointer-events: none;
+}
+:is(
+  #board.marking.keyboard .cell.flag:focus,
+  #board.marking:not(.keyboard) .cell.flag:hover
+)::after {
+  opacity: 0.45;
+}

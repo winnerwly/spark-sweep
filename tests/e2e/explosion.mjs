@@ -1,18 +1,7 @@
 import assert from "node:assert/strict";
-import { chromium, webkit } from "playwright";
-const browser =
-  process.env.BROWSER === "webkit"
-    ? await webkit.launch()
-    : await chromium.launch({ channel: "chrome" });
-try {
-  const page = await browser.newPage({
-    viewport: { width: 980, height: 720 },
-    reducedMotion: "no-preference",
-  });
-  page.on("pageerror", (e) => {
-    throw e;
-  });
-  await page.goto(process.env.URL || "http://localhost:1420");
+import { withGamePage } from "../browser.mjs";
+
+await withGamePage(async (page) => {
   await page.locator(".levels button").nth(4).click();
   const cells = page.locator(".cell");
   assert.equal(await cells.count(), 864);
@@ -147,6 +136,4 @@ try {
   console.log(
     "Master board, local updates, explosion, cancellation and reduced motion passed",
   );
-} finally {
-  await browser.close();
-}
+});

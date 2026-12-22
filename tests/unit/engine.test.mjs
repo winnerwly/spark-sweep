@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Game, presets, valid } from "../src/game.ts";
+import { Game, presets, valid } from "../../src/game/engine.ts";
 
 for (const p of presets)
   test(p.name + " 首击、雷数和相邻计数", () => {

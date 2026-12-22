@@ -1,15 +1,7 @@
-import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
-const browser =
-  process.env.BROWSER === "webkit"
-    ? await webkit.launch()
-    : await chromium.launch({ channel: "chrome" });
-try {
-  const p = await browser.newPage({ viewport: { width: 980, height: 720 } });
-  p.on("pageerror", (e) => {
-    throw e;
-  });
-  await p.goto("http://localhost:1420");
+import { withGamePage } from "../browser.mjs";
+
+await withGamePage(async (p) => {
   const cells = p.locator(".cell");
   const mode = () => p.getAttribute("#flag-mode", "aria-pressed");
   await cells.first().waitFor();
@@ -260,6 +252,24 @@ try {
   await cells.first().click();
   await cells.first().click();
   await assertSilent();
-} finally {
-  await browser.close();
-}
+
+  // Restoring a custom game must reconnect the session, board and dialog.
+  await p.click('[aria-label="放大"]');
+  const zoomed = await size();
+  await p.click("#flag-mode");
+  await cells.nth(41).click();
+  await p.click("#custom-toggle");
+  for (const [key, value] of Object.entries({ rows: 9, columns: 9, mines: 10 }))
+    await p.fill("#custom-" + key, String(value));
+  await p.click("#custom-submit");
+  assert.equal(await cells.count(), 81);
+  await p.click("#restore");
+  assert.equal(await cells.count(), 1600);
+  assert.equal(await mode(), "true");
+  assert.equal(await size(), zoomed);
+  assert.equal(await p.locator(".cell.flag:focus").getAttribute("value"), "41");
+  await p.click("#custom-toggle");
+  assert.equal(await p.inputValue("#custom-rows"), "40");
+  assert.equal(await p.inputValue("#custom-columns"), "40");
+  assert.equal(await p.inputValue("#custom-mines"), "1598");
+});

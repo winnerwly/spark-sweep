@@ -1,4 +1,4 @@
-import type { Config } from "./game";
+import type { Config } from "../../game/engine";
 
 // Bake light and fragments once. A chain reaction reuses the same transparent
 // sprite instead of creating a blur, shadow or animation layer per mine.

@@ -2,7 +2,21 @@
 
 SparkSweep（星火扫雷）是一款用 Tauri 2、Vue 3 和 TypeScript 构建的离线桌面扫雷游戏。支持五档预设难度和最大 40 × 40 的自定义棋盘，可用鼠标或键盘操作。
 
-界面和预设难度沿用原版扫雷 HTML，游戏规则位于 `src/game.ts`。
+界面和预设难度沿用原版扫雷 HTML。
+
+## 项目结构
+
+| 目录                                    | 职责                                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [src/game](src/game/)                   | `engine.ts` 实现布雷、翻格和胜负判断，`useGameSession.ts` 管理计时、重开和恢复上局                     |
+| [src/board](src/board/)                 | `BoardView.ts` 更新格子，`useBoard.ts` 管理布局、缩放和焦点，`useBoardInput.ts` 处理鼠标、触摸和快捷键 |
+| [src/board/effects](src/board/effects/) | `wave.ts` 绘制大面积展开，`explosion.ts` 绘制逐颗引爆                                                  |
+| [src/components](src/components/)       | 顶部操作栏、状态栏、自定义棋盘弹窗、图标和胜利彩纸                                                     |
+| [src/styles](src/styles/)               | `index.css` 按顺序引入基础样式、控件、面板、棋盘、动效和响应式布局                                     |
+| [src-tauri](src-tauri/)                 | Rust 桌面入口、窗口配置和打包资源，应用图标源文件为 `icons/icon.svg`                                   |
+| [tests](tests/)                         | `unit/` 规则单测、`e2e/` 浏览器交互测试、`bench/` 性能基准                                             |
+
+前端从 [main.ts](src/main.ts) 启动，由 [App.vue](src/App.vue) 连接游戏状态、棋盘和界面组件。Vue 渲染操作栏和状态栏，棋盘按钮由 `BoardView` 维护。每次翻格只更新游戏引擎返回的格子，切换到相同尺寸的棋盘时复用按钮。
 
 ## 本地开发
 
@@ -19,7 +33,8 @@ npm run tauri dev
 
 - `npm test` 运行规则测试。
 - `npm run build` 检查类型并打包前端。
-- 启动 `npm run dev` 后，在另一终端执行 `npm run test:ui`。界面测试默认使用本机 Google Chrome。运行 `npx playwright install webkit` 后，可用 `BROWSER=webkit npm run test:ui` 验证 WebKit。
+- 启动 `npm run dev` 后，在另一终端执行 `npm run test:e2e`，依次运行界面、数字反馈、展开波和爆炸测试。只需检查基本操作时可运行 `npm run test:ui`。
+- 浏览器脚本默认使用本机 Google Chrome。运行 `npx playwright install webkit` 后，可用 `BROWSER=webkit npm run test:e2e` 验证 WebKit。通过 `URL` 环境变量可指定其他预览地址。
 
 ## 操作
 
@@ -38,6 +53,5 @@ npm run tauri dev
 - `BROWSER=webkit npm run test:wave` 验证 40 × 40 棋盘上展开波的方向、遮盖区域、操作打断、恢复上局和减少动态效果。
 - `BROWSER=webkit npm run bench:interaction` 在固定雷局上测试大师模式连续按下和松开数字，以及 40 × 40 棋盘一次翻开 1564 格的处理耗时和帧间隔。
 - `BROWSER=webkit npm run bench:master` 在相同的 24 × 36 棋盘上运行三轮，分别记录输入处理与布局耗时、帧间隔。默认窗口为 980 × 720。省略环境变量可用本机 Chrome 复测。
-- `URL` 可以指向另一个本机预览地址，便于比较版本。测试只在页面内固定随机序列，正式游戏仍会随机布雷。
 
-`src/board.ts` 维护可聚焦的原生格子按钮，复用同尺寸棋盘。游戏逻辑返回本次翻开的索引，日常操作不需要重绘整盘。`src/tiles.ts` 为当前格子尺寸生成可平铺的图案。单次翻开超过 12 格时，`src/wave.ts` 按离点击位置的距离分批移除覆盖图案，共用一张画布。`src/explosion.ts` 在踩雷时临时创建一张画布，距离爆心越远的地雷越晚起爆。动画结束或切换棋盘时释放画布。
+性能测试只在测试页面内固定随机序列，正式游戏仍会随机布雷。单次翻开超过 12 格时，共用一张画布按距离分批移除覆盖图案。动画结束或切换棋盘时释放画布。

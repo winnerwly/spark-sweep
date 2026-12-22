@@ -1,21 +1,9 @@
-import { webkit, chromium } from "playwright";
 import assert from "node:assert/strict";
+import { withGamePage } from "../browser.mjs";
 
 // Run against the production preview. Measure input + DOM flush and frame
 // delivery separately so the display refresh interval isn't counted as JS.
-const browser =
-  process.env.BROWSER === "webkit"
-    ? await webkit.launch()
-    : await chromium.launch({ channel: "chrome" });
-try {
-  const page = await browser.newPage({
-    viewport: { width: 980, height: 720 },
-    reducedMotion: "no-preference",
-  });
-  page.on("pageerror", (e) => {
-    throw e;
-  });
-  await page.goto(process.env.URL || "http://localhost:1420");
+await withGamePage(async (page) => {
   await page.waitForSelector(".cell");
   const results = await page.evaluate(async () => {
     const frame = () =>
@@ -115,6 +103,4 @@ try {
   });
   assert.equal(results.cells, 864);
   console.log(JSON.stringify(results, null, 2));
-} finally {
-  await browser.close();
-}
+});

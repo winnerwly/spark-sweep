@@ -1,6 +1,6 @@
-import type { Game } from "./game";
-import { explode } from "./explosion";
-import { revealWave } from "./wave";
+import type { Game } from "../game/engine";
+import { explode } from "./effects/explosion";
+import { revealWave } from "./effects/wave";
 
 const cross =
   '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#icon-cross"/></svg>';

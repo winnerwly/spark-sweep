@@ -1,19 +1,7 @@
-import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
+import { withGamePage } from "../browser.mjs";
 
-const browser =
-  process.env.BROWSER === "webkit"
-    ? await webkit.launch()
-    : await chromium.launch({ channel: "chrome" });
-try {
-  const p = await browser.newPage({
-    viewport: { width: 980, height: 720 },
-    reducedMotion: "no-preference",
-  });
-  p.on("pageerror", (error) => {
-    throw error;
-  });
-  await p.goto("http://localhost:1420");
+await withGamePage(async (p) => {
   await p.click("#custom-toggle");
   for (const [key, value] of Object.entries({ rows: 3, columns: 3, mines: 1 }))
     await p.fill("#custom-" + key, String(value));
@@ -94,6 +82,4 @@ try {
   assert.equal(await p.getAttribute("#board", "data-state"), "won");
   await effects.first().waitFor({ state: "detached", timeout: 2000 });
   assert.equal(await effects.count(), 0);
-} finally {
-  await browser.close();
-}
+});

@@ -1,5 +1,5 @@
-import type { Config } from "./game";
-import { coverTile } from "./tiles";
+import type { Config } from "../../game/engine";
+import { coverTile } from "../tiles";
 
 // The buttons already contain their final, accessible state. Only the covers
 // move. Keep the texture in one bounded layer, including on zoomed boards.

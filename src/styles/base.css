@@ -1,0 +1,97 @@
+:root {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  color: #fafafa;
+  background: #09090b;
+  font:
+    14px/1.55 "Segoe UI",
+    "Microsoft YaHei",
+    "PingFang SC",
+    sans-serif;
+}
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50%0,
+    rgba(250, 204, 21, 0.042),
+    transparent 44%
+  );
+}
+
+.svg-library {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.icon {
+  display: block;
+  flex: none;
+  width: var(--icon-size, 18px);
+  height: var(--icon-size, 18px);
+  pointer-events: none;
+}
+
+.window {
+  margin: 0 auto;
+  background: #18181b;
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.59),
+    0 4px 12px rgba(0, 0, 0, 0.38);
+  max-width: none;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+button:focus {
+  outline: 2px solid #facc15;
+  outline-offset: 2px;
+}
+button:focus:not(:focus-visible) {
+  outline: 0;
+}
+
+.control {
+  --icon-size: 16px;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  transition:
+    background-color 0.14s,
+    box-shadow 0.14s;
+}
+.control:active {
+  transform: translateY(1px);
+}
+.control:active:not(:disabled),
+.zoom button:active:not(:disabled),
+.undo:active {
+  transform: scale(0.97);
+}

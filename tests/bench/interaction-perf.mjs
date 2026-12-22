@@ -1,20 +1,7 @@
-import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
+import { withGamePage } from "../browser.mjs";
 
-const browser =
-  process.env.BROWSER === "webkit"
-    ? await webkit.launch()
-    : await chromium.launch({ channel: "chrome" });
-
-try {
-  const page = await browser.newPage({
-    viewport: { width: 980, height: 720 },
-    reducedMotion: "no-preference",
-  });
-  page.on("pageerror", (e) => {
-    throw e;
-  });
-  await page.goto(process.env.URL || "http://localhost:1420");
+await withGamePage(async (page) => {
   await page.locator(".levels button").nth(4).click();
   await page.waitForTimeout(350);
   const measure = async (mode) =>
@@ -123,6 +110,4 @@ try {
   const flood = await measure("flood");
   assert.ok(flood.opened > 1400);
   console.log(JSON.stringify({ master, flood }, null, 2));
-} finally {
-  await browser.close();
-}
+});
