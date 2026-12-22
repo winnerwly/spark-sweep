@@ -2,6 +2,8 @@
 
 SparkSweep（星火扫雷）是一款用 Tauri 2、Vue 3 和 TypeScript 构建的离线桌面扫雷游戏。支持五档预设难度和最大 40 × 40 的自定义棋盘，可用鼠标或键盘操作。
 
+[下载最新版本](https://github.com/winnerwly/spark-sweep/releases/latest) · Windows x64 安装程序和 macOS 通用磁盘映像。安装说明与校验值见发布页。
+
 界面和预设难度沿用原版扫雷 HTML。
 
 ## 项目结构
@@ -28,6 +30,10 @@ npm run tauri dev
 ```
 
 运行 `npm run tauri build` 构建当前平台的安装包。产物在 `src-tauri/target/release/bundle/`。仅开发前端时使用 `npm run dev`。
+
+## 发布
+
+推送与项目版本对应的标签（如 `v0.2.4`）会触发 [Release 工作流](.github/workflows/release.yml)。GitHub Actions 在 Windows 和 macOS 上分别测试并打包，两端成功后才创建公开 Release，附带安装包和 `SHA256SUMS.txt`。发布说明取自 `docs/releases/<标签>.md`，缺省时由 GitHub 自动生成。普通分支提交不会触发发布。
 
 ## 验证
 

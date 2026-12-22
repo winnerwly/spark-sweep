@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows-x64
+            runner: windows-latest
+          - platform: macos-universal
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Check versions and install dependencies
+        shell: bash
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          test "$(node -p "require('./src-tauri/tauri.conf.json').version")" = "$version"
+          npm ci
+          mkdir installers
+      - name: Test game rules
+        run: npm test
+      - name: Build Windows x64 installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          npm run tauri build -- --target x86_64-pc-windows-msvc --bundles nsis
+          cp src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*-setup.exe \
+            "installers/SparkSweep-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+      - name: Build and verify universal macOS disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          npm run tauri build -- --target universal-apple-darwin --bundles app
+          stage=$(mktemp -d)
+          app="$stage/扫雷.app"
+          dmg="installers/SparkSweep-${GITHUB_REF_NAME}-macos-universal.dmg"
+          ditto src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app "$app"
+          lipo "$app/Contents/MacOS/saolei" -verify_arch x86_64 arm64
+          codesign --force --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -volname 扫雷 -srcfolder "$stage" -format UDZO "$dmg"
+          hdiutil verify "$dmg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.platform }}
+          path: installers/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Publish both installers with checksums
+        working-directory: installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dmg="SparkSweep-${GITHUB_REF_NAME}-macos-universal.dmg"
+          exe="SparkSweep-${GITHUB_REF_NAME}-windows-x64-setup.exe"
+          test -s "$dmg" && test -s "$exe"
+          sha256sum "$dmg" "$exe" > SHA256SUMS.txt
+          notes="../docs/releases/${GITHUB_REF_NAME}.md"
+          if [[ -s "$notes" ]]; then
+            args=(--notes-file "$notes")
+          else
+            args=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "SparkSweep 星火扫雷 $GITHUB_REF_NAME" "${args[@]}" \
+            "$dmg" "$exe" SHA256SUMS.txt
