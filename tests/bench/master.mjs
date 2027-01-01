@@ -5,6 +5,8 @@ import { withGamePage } from "../browser.mjs";
 // delivery separately so the display refresh interval isn't counted as JS.
 await withGamePage(async (page) => {
   await page.waitForSelector(".cell");
+  await page.click("#level-toggle");
+  await page.locator(".levels button").nth(4).waitFor();
   const results = await page.evaluate(async () => {
     const frame = () =>
       new Promise((resolve) =>

@@ -3,8 +3,8 @@ import type { GameSession } from "../game/useGameSession";
 import type { BoardController } from "./useBoard";
 
 interface Shortcuts {
-  help: Ref<HTMLDetailsElement | undefined>;
-  dialog: Ref<HTMLDialogElement | undefined>;
+  viewingRecords: Ref<boolean>;
+  closeRecords: () => void;
   restore: () => void;
   restart: () => void;
 }
@@ -12,7 +12,7 @@ interface Shortcuts {
 export function useBoardInput(
   session: GameSession,
   board: BoardController,
-  { help, dialog, restore, restart }: Shortcuts,
+  { viewingRecords, closeRecords, restore, restart }: Shortcuts,
 ) {
   const { game, config, pinnedFlag, clearLimit, canRestore } = session;
   const { keyboard, focus, focusCell, tile } = board;
@@ -36,7 +36,16 @@ export function useBoardInput(
   }
 
   function shortcut(e: KeyboardEvent) {
-    if (dialog.value?.open || e.isComposing || e.defaultPrevented) return;
+    if (
+      e.isComposing ||
+      e.defaultPrevented ||
+      document.querySelector("dialog[open]")
+    )
+      return;
+    if (viewingRecords.value) {
+      if (e.key === "Escape") closeRecords();
+      return;
+    }
     if (
       (e.metaKey || e.ctrlKey) &&
       !e.shiftKey &&
@@ -52,7 +61,7 @@ export function useBoardInput(
       if (!e.repeat) restart();
       return;
     }
-    if (e.key === "Escape" && !help.value?.open) {
+    if (e.key === "Escape") {
       pinnedFlag.value = false;
       cancel();
       board.view.clearHighlight();
@@ -60,20 +69,12 @@ export function useBoardInput(
       return;
     }
     if (e.metaKey || e.altKey || (e.ctrlKey && e.key !== "Enter")) return;
-    if (help.value?.open) {
-      if (e.key === "Escape") {
-        help.value.open = false;
-        focusCell(focus.value);
-      }
-      return;
-    }
     if (
       !(e.target instanceof HTMLElement) ||
       e.target.closest("input,textarea,select,[contenteditable]")
     )
       return;
-    if (e.key === "Enter" && e.target.closest("button:not(.cell),summary"))
-      return;
+    if (e.key === "Enter" && e.target.closest("button:not(.cell)")) return;
     if (
       ![
         "ArrowLeft",
@@ -94,7 +95,10 @@ export function useBoardInput(
 
   function syncModifiers(e: KeyboardEvent) {
     if (e.key === "Tab") keyboard.value = true;
-    temporaryFlag.value = !dialog.value?.open && (e.ctrlKey || e.shiftKey);
+    temporaryFlag.value =
+      !viewingRecords.value &&
+      !document.querySelector("dialog[open]") &&
+      (e.ctrlKey || e.shiftKey);
   }
 
   function releaseModifiers() {
@@ -129,6 +133,7 @@ export function useBoardInput(
     if (c.flag || (c.open && !c.count)) return;
     const chord = c.open;
     const changed = session.reveal(i);
+    if (g.state === "lost" && tile.value > board.fitted.value) board.magnify(0);
     board.view.reveal(g, changed, tile.value);
     if (chord && g.state !== "lost")
       board.view.respond(g, i, changed.length > 0);

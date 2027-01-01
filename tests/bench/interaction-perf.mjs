@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { withGamePage } from "../browser.mjs";
 
 await withGamePage(async (page) => {
+  await page.click("#level-toggle");
   await page.locator(".levels button").nth(4).click();
   await page.waitForTimeout(350);
   const measure = async (mode) =>
@@ -102,6 +103,7 @@ await withGamePage(async (page) => {
     }, mode);
 
   const master = await measure("master");
+  await page.click("#level-toggle");
   await page.click("#custom-toggle");
   for (const [k, v] of Object.entries({ rows: 40, columns: 40, mines: 32 }))
     await page.fill("#custom-" + k, String(v));

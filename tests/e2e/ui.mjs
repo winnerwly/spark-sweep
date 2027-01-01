@@ -4,6 +4,14 @@ import { withGamePage } from "../browser.mjs";
 await withGamePage(async (p) => {
   const cells = p.locator(".cell");
   const mode = () => p.getAttribute("#flag-mode", "aria-pressed");
+  async function selectLevel(index) {
+    await p.click("#level-toggle");
+    await p.locator(".levels button").nth(index).click();
+  }
+  async function openCustom() {
+    await p.click("#level-toggle");
+    await p.click("#custom-toggle");
+  }
   await cells.first().waitFor();
   await p.click("#flag-mode");
   await p.keyboard.press("Enter");
@@ -16,13 +24,13 @@ await withGamePage(async (p) => {
   await p.keyboard.press("f");
   await cells.nth(40).click();
   const opened = await p.locator(".open").count();
-  await p.locator(".levels button").first().click();
+  await selectLevel(0);
   assert.equal(await p.locator(".open").count(), opened);
   await p.waitForTimeout(1050);
-  await p.locator(".levels button").nth(1).click();
+  await selectLevel(1);
   await p.keyboard.press("Meta+z");
   assert.equal(await p.locator(".open").count(), opened);
-  assert.ok(Number(await p.innerText("#elapsed")) > 0);
+  assert.match(await p.innerText("#elapsed"), /^(?!00:00$)\d{2,}:[0-5]\d$/);
   await p.click("#restart");
   const size = async () => (await cells.first().boundingBox()).width;
   const fitted = await size();
@@ -68,6 +76,10 @@ await withGamePage(async (p) => {
     const button = cells.nth(index);
     assert.match(await button.getAttribute("aria-label"), /已插旗/);
     assert.match(
+      await button.evaluate((el) => getComputedStyle(el).backgroundImage),
+      /data:image\/png/,
+    );
+    assert.match(
       await button.evaluate(
         (el) => getComputedStyle(el, "::after").backgroundImage,
       ),
@@ -76,8 +88,10 @@ await withGamePage(async (p) => {
   };
   await assertFlag(1);
   await p.keyboard.press("f");
-  await p.click("#game-help summary");
+  await p.click("#help-toggle");
+  assert.equal(await p.locator("dialog#game-help[open]").count(), 1);
   await p.keyboard.press("Escape");
+  await p.locator("#game-help").waitFor({ state: "hidden" });
   assert.equal(await p.locator("#game-help[open]").count(), 0);
   await cells.nth(40).click({ button: "right" });
   await p.keyboard.press("ArrowDown");
@@ -119,7 +133,7 @@ await withGamePage(async (p) => {
   await p.click("#restart");
   assert.equal(await p.locator(".open").count(), 0);
   for (const [i, count] of [81, 256, 480, 640, 864].entries()) {
-    await p.locator(".levels button").nth(i).click();
+    await selectLevel(i);
     assert.equal(await cells.count(), count);
     await p.waitForTimeout(120);
     const box = await p.locator("#board").boundingBox();
@@ -136,7 +150,7 @@ await withGamePage(async (p) => {
   await p.waitForTimeout(250);
   const large = await p.locator("#board").boundingBox();
   assert.ok(large.width > 800 && large.height > 550);
-  await p.click("#custom-toggle");
+  await openCustom();
   await p.focus("#custom-mines");
   await p.keyboard.press("ArrowUp");
   assert.equal(await p.inputValue("#custom-mines"), "51");
@@ -147,8 +161,34 @@ await withGamePage(async (p) => {
   await p.click("#custom-submit");
   await cells.first().click();
   assert.equal(await p.getAttribute("#board", "data-state"), "won");
+  const fireworks = p.locator("canvas#fireworks");
+  assert.ok(await fireworks.isVisible());
+  assert.equal(
+    await fireworks.evaluate((el) => getComputedStyle(el).pointerEvents),
+    "none",
+  );
   await p.click("#restart");
+  assert.equal(await fireworks.count(), 0);
   assert.equal(await cells.count(), 9);
+  await cells.first().click();
+  await p.click("#result");
+  await fireworks.waitFor({ state: "detached" });
+  assert.equal(
+    await p.getAttribute("[data-action=rank-5]", "aria-pressed"),
+    "true",
+  );
+  assert.equal(await p.locator("[data-rank]").count(), 2);
+  await p.keyboard.press("F2");
+  await p.keyboard.press("Escape");
+  assert.equal(await p.getAttribute("#board", "data-state"), "won");
+  assert.equal(await fireworks.count(), 0);
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.click("#restart");
+  await cells.first().click();
+  assert.equal(await p.getAttribute("#board", "data-state"), "won");
+  assert.equal(await fireworks.count(), 0);
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await p.click("#restart");
   await p.click("#flag-mode");
   await cells.nth(2).click();
   assert.equal(await p.innerText("#remaining"), "007");
@@ -156,7 +196,7 @@ await withGamePage(async (p) => {
   await cells.nth(2).click({ modifiers: ["Control"] });
   assert.equal(await p.innerText("#remaining"), "008");
 
-  await p.click("#custom-toggle");
+  await openCustom();
   await p.fill("#custom-mines", "1");
   await p.click("#custom-submit");
   await p.evaluate(() => {
@@ -236,14 +276,14 @@ await withGamePage(async (p) => {
   await p.click("#flag-mode");
   await middle.click();
   assert.equal(await p.getAttribute("#board", "data-state"), "won");
-  await p.click("#custom-toggle");
+  await openCustom();
   await p.fill("#custom-mines", "6");
   await p.click("#custom-submit");
   await cells.first().click();
   for (const i of [1, 3, 4]) await cells.nth(i).click({ button: "right" });
   await cells.first().click();
   await assertSilent();
-  await p.click("#custom-toggle");
+  await openCustom();
   for (const [k, v] of Object.entries({ rows: 40, columns: 40, mines: 1598 }))
     await p.fill("#custom-" + k, String(v));
   await p.click("#custom-submit");
@@ -258,7 +298,7 @@ await withGamePage(async (p) => {
   const zoomed = await size();
   await p.click("#flag-mode");
   await cells.nth(41).click();
-  await p.click("#custom-toggle");
+  await openCustom();
   for (const [key, value] of Object.entries({ rows: 9, columns: 9, mines: 10 }))
     await p.fill("#custom-" + key, String(value));
   await p.click("#custom-submit");
@@ -268,8 +308,46 @@ await withGamePage(async (p) => {
   assert.equal(await mode(), "true");
   assert.equal(await size(), zoomed);
   assert.equal(await p.locator(".cell.flag:focus").getAttribute("value"), "41");
-  await p.click("#custom-toggle");
+  await openCustom();
   assert.equal(await p.inputValue("#custom-rows"), "40");
   assert.equal(await p.inputValue("#custom-columns"), "40");
   assert.equal(await p.inputValue("#custom-mines"), "1598");
+  await p.keyboard.press("Escape");
+
+  // Filtering and reopening records must preserve all locally saved wins.
+  const night = p.locator(".window[data-night]");
+  assert.equal(await night.count(), 0);
+  await p.click("#theme-toggle");
+  assert.equal(await night.count(), 1);
+  await assertFlag(41);
+  const records = p.locator("#popup [data-rank]");
+  const customScores = async () => {
+    await p.click("#records-toggle");
+    assert.equal(
+      await p.getAttribute("[data-action=rank-all]", "aria-pressed"),
+      "true",
+    );
+    await p.click("[data-action=rank-1]");
+    assert.equal(await records.count(), 0);
+    await p.click("[data-action=rank-5]");
+    assert.equal(
+      await p.getAttribute("[data-action=rank-5]", "aria-pressed"),
+      "true",
+    );
+    return records.allInnerTexts();
+  };
+  const scores = await customScores();
+  assert.ok(scores.some((row) => /3×3\s+8 雷/.test(row)));
+  assert.ok(scores.some((row) => /3×3\s+1 雷/.test(row)));
+  await p.keyboard.press("Escape");
+  await p.locator("#popup").waitFor({ state: "hidden" });
+  assert.equal(await cells.count(), 1600);
+  await p.reload();
+  await cells.first().waitFor();
+  assert.equal(await night.count(), 1);
+  assert.deepEqual(await customScores(), scores);
+  await p.keyboard.press("Escape");
+  await p.locator("#popup").waitFor({ state: "hidden" });
+  await p.click("#theme-toggle");
+  assert.equal(await night.count(), 0);
 });

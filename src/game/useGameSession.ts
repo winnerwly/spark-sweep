@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref, shallowReactive, shallowRef } from "vue";
 import { Game, presets, type Config } from "./engine";
+import { saveWin } from "./records";
 
 // Only counters and game state are reactive. BoardView paints cell changes directly.
 const newGame = (config: Config) => shallowReactive(new Game(config));
@@ -17,6 +18,7 @@ export function useGameSession() {
   const config = computed(() => game.value.config);
   const pinnedFlag = ref(false);
   const elapsed = ref(0);
+  const winRank = ref(0);
   const exhausted = ref(false);
   const previous = shallowRef<{
     game: typeof game.value;
@@ -70,6 +72,7 @@ export function useGameSession() {
     level.value = index;
     game.value = newGame(settings);
     elapsed.value = 0;
+    winRank.value = 0;
     pinnedFlag.value = false;
   }
 
@@ -102,6 +105,7 @@ export function useGameSession() {
 
   function reveal(i: number) {
     const g = game.value;
+    if (g.ended) return [];
     if (g.state === "ready") {
       previous.value = undefined;
       startTime = performance.now();
@@ -112,6 +116,9 @@ export function useGameSession() {
       tick();
       pinnedFlag.value = false;
       clearTimeout(timer);
+      if (g.state === "won") {
+        winRank.value = saveWin(level.value, g.config, elapsed.value);
+      }
     }
     return changed;
   }
@@ -121,6 +128,7 @@ export function useGameSession() {
     game,
     config,
     elapsed,
+    winRank,
     exhausted,
     pinnedFlag,
     canRestore,

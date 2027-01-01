@@ -23,7 +23,9 @@ export function revealWave(
   layer.height = rows * size;
   const ctx = layer.getContext("2d");
   if (!ctx) return;
-  const texture = coverTile(tile, size / tile);
+  const night = !!root.closest(".window[data-night]");
+  const texture = coverTile(tile, size / tile, night);
+  ctx.imageSmoothingEnabled = false;
   const cx = origin % cols,
     cy = Math.floor(origin / cols);
   const bands: number[][] = [];

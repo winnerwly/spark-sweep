@@ -95,42 +95,14 @@
       inset 0 0 10px #facc1526;
   }
 }
-.confetti {
-  position: absolute;
+#fireworks {
+  position: fixed;
   inset: 0;
   z-index: 4;
-  overflow: hidden;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
-}
-.confetti span {
-  position: absolute;
-  top: -12px;
-  width: 7px;
-  height: 12px;
-  border-radius: 2px;
-  opacity: 0;
-  animation: confetti-fall var(--duration) linear var(--delay) backwards;
-}
-.confetti span:nth-child(3n) {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-@keyframes confetti-fall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) rotate(0);
-  }
-  10% {
-    opacity: 1;
-  }
-  78% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    transform: translate3d(var(--drift), var(--fall), 0) rotate(var(--spin));
-  }
+  image-rendering: pixelated;
 }
 
 /* Number press, preview and quick clear */
@@ -140,40 +112,40 @@
   z-index: 2;
 }
 #board .cell.open.pressing {
-  background: #39321d;
-  border-color: #ffda54;
+  background-color: var(--marked);
+  box-shadow: inset 0 0 0 1px #ffac29;
+}
+.window[data-night] #board .cell.open.pressing {
+  background-color: #3a476b;
 }
 #board .cell.open.pressing span {
   scale: 0.84;
   transition: scale 75ms ease-out;
 }
 #board .cell.candidate {
-  border-radius: min(4px, calc(var(--tile-size) * 0.12));
-  border-color: #efc447;
   background-color: #ffbf293b;
-  box-shadow: inset 0 2px 4px #18120975;
+  box-shadow: inset 0 0 0 2px #ffb64b;
 }
 #board .cell.candidate.releasing {
   animation: neighbor-release 160ms ease-out both;
 }
 @keyframes neighbor-release {
   to {
-    border-color: transparent;
     background-color: transparent;
-    box-shadow: inset 0 2px 4px transparent;
+    box-shadow: inset 0 0 0 2px transparent;
   }
 }
 #board .cell.open.responding {
   --signal: #a1a1aa;
-  --shade: #27272b;
+  --shade: #99999922;
 }
 #board .cell.open.responding.mismatch {
   --signal: #ffb64b;
-  --shade: #30261a;
+  --shade: #ffbf294d;
 }
 #board .cell.open.responding.cleared {
   --signal: #81efbd;
-  --shade: #1d3930;
+  --shade: #81efbd50;
 }
 #board .cell.open.responding::before {
   content: "";
@@ -234,7 +206,7 @@
     transition: none !important;
     animation: none !important;
   }
-  .confetti,
+  #fireworks,
   .reveal-wave,
   .blasts {
     display: none;

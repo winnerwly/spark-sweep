@@ -13,7 +13,7 @@ import type { BoardPosition } from "../game/useGameSession";
 import { BoardView } from "./BoardView";
 import { tileImages } from "./tiles";
 
-export function useBoard(game: Ref<Game>) {
+export function useBoard(game: Ref<Game>, night: Ref<boolean>) {
   const board = ref<HTMLElement>();
   const well = ref<HTMLElement>();
   const focus = ref(0);
@@ -26,25 +26,49 @@ export function useBoard(game: Ref<Game>) {
   watch(game, (current) => view.reset(current), { flush: "post" });
   onUnmounted(() => view.destroy());
 
-  const wellSize = shallowRef<DOMRectReadOnly>();
+  // Size against the window, independent of the current zoom and the records view.
+  function measure() {
+    const { innerWidth: width, innerHeight: height } = window;
+    const unit = Math.min(width / 550, height / 720, 1.5);
+    document.documentElement.style.fontSize = unit + "px";
+    // Reserve room for the header, cabinet padding, counters, and controls.
+    return { unit, width: width - 70 * unit, height: height - 246 * unit };
+  }
+  const available = shallowRef(measure());
+  function resize() {
+    available.value = measure();
+  }
+  onMounted(() => window.addEventListener("resize", resize));
+  onUnmounted(() => window.removeEventListener("resize", resize));
   const fitted = computed(() => {
-    if (!wellSize.value) return 38;
-    const { width, height } = wellSize.value;
+    const { width, height, unit } = available.value;
     const { rows, cols } = game.value.config;
     return Math.max(
       7,
       Math.min(
-        48,
-        Math.floor((width - 22) / cols),
-        Math.floor((height - 22) / rows),
+        64,
+        Math.floor(54 * unit),
+        Math.floor((width - 10) / cols),
+        Math.floor((height - 10) / rows),
       ),
     );
   });
   const zoom = ref<number | null>(null);
   const tile = computed(() => zoom.value ?? fitted.value);
+  const cabinetStyle = computed(() => {
+    const { rows, cols } = game.value.config;
+    const { width, height, unit } = available.value;
+    return {
+      width:
+        Math.min(width, Math.max(470 * unit, cols * tile.value + 10)) +
+        30 * unit +
+        "px",
+      "--well-height": Math.min(height, rows * tile.value + 10) + "px",
+    };
+  });
   // Keep the raster data out of Vue's style patch on every clock / counter change.
   const faces = computed(() =>
-    Object.entries(tileImages(tile.value))
+    Object.entries(tileImages(tile.value, night.value))
       .map(([key, value]) => key + ":" + value)
       .join(";"),
   );
@@ -78,18 +102,6 @@ export function useBoard(game: Ref<Game>) {
         selected?.scrollIntoView({ block: "nearest", inline: "nearest" });
     });
   }
-  const resize = new ResizeObserver(([entry]) => {
-    wellSize.value = entry.contentRect;
-  });
-  watch(
-    well,
-    () => {
-      resize.disconnect();
-      if (well.value) resize.observe(well.value);
-    },
-    { flush: "post" },
-  );
-  onUnmounted(() => resize.disconnect());
 
   function focusCell(i: number) {
     focus.value = i;
@@ -129,6 +141,7 @@ export function useBoard(game: Ref<Game>) {
     board,
     well,
     boardStyle,
+    cabinetStyle,
     fitted,
     autoFit: computed(() => zoom.value === null),
     tile,

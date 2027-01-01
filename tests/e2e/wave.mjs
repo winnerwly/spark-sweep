@@ -3,6 +3,7 @@ import { withGamePage } from "../browser.mjs";
 
 await withGamePage(
   async (page) => {
+    await page.click("#level-toggle");
     await page.click("#custom-toggle");
     for (const [key, value] of Object.entries({
       rows: 40,

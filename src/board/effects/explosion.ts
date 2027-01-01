@@ -1,39 +1,71 @@
 import type { Config } from "../../game/engine";
 
-// Bake light and fragments once. A chain reaction reuses the same transparent
-// sprite instead of creating a blur, shadow or animation layer per mine.
-let fire: HTMLCanvasElement | undefined;
-function fireSprite() {
-  if (fire) return fire;
-  const sprite = document.createElement("canvas");
-  sprite.width = sprite.height = 96;
-  const ctx = sprite.getContext("2d")!;
-  const light = ctx.createRadialGradient(48, 48, 0, 48, 48, 48);
-  light.addColorStop(0, "#fffdea");
-  light.addColorStop(0.14, "#fff2b4");
-  light.addColorStop(0.28, "#ffbc45");
-  light.addColorStop(0.45, "#ff651ae6");
-  light.addColorStop(0.68, "#f43b0b66");
-  light.addColorStop(1, "#e2270000");
-  ctx.fillStyle = light;
-  ctx.fillRect(0, 0, 96, 96);
-  ctx.translate(48, 48);
-  for (let i = 0; i < 9; i++) {
-    ctx.rotate(2.4);
-    ctx.fillStyle = i % 2 ? "#ffae4f" : "#ffe2a0";
-    ctx.beginPath();
-    ctx.moveTo(9, -1.5);
-    ctx.lineTo(28 + ((i * 7) % 15), 0);
-    ctx.lineTo(9, 1.5);
-    ctx.fill();
+// Bake the pixel fire, embers and drifting smoke once for the whole minefield.
+let cachedFrames: HTMLCanvasElement | undefined;
+function blastFrames() {
+  if (cachedFrames) return cachedFrames;
+  const sheet = document.createElement("canvas");
+  sheet.height = 48;
+  sheet.width = 24 * sheet.height;
+  const brush = sheet.getContext("2d")!;
+  function puff(x: number, y: number, radius: number, color: string) {
+    brush.fillStyle = color;
+    const r = Math.round(radius);
+    for (let dy = -r; dy <= r; dy++) {
+      const dx = Math.round(Math.sqrt(r * r - dy * dy));
+      brush.fillRect(Math.round(x) - dx, Math.round(y) + dy, 2 * dx + 1, 1);
+    }
   }
-  fire = sprite;
-  return sprite;
+  for (let i = 0; i < 24; i++) {
+    brush.setTransform(1, 0, 0, 1, i * 48 + 24, 24);
+    const t = i / 23;
+    if (t > 0.22) {
+      brush.globalAlpha = 0.8 * (1 - t);
+      for (let j = 0; j < 5; j++) {
+        const x = Math.sin(j * 2.4) * 9 * t;
+        const y = -(9 + (j % 3) * 4) * t;
+        puff(x, y, 4, "#412d44");
+        puff(x - 1, y - 1, 3, "#8c7180");
+      }
+    }
+    if (t < 0.73) {
+      const size = Math.min(1, 0.3 + t * 5) * Math.min(1, (0.73 - t) * 2.6);
+      const fire = ["#9a2c25", "#f44019", "#ff8c17", "#ffe343", "#fffbc7"];
+      brush.globalAlpha = Math.min(1, (0.73 - t) * 6);
+      for (let layer = 0; layer < fire.length; layer++) {
+        const radius = (8 - layer * 1.25) * size;
+        for (let j = 0; j < 7; j++) {
+          const angle = (j * Math.PI * 2) / 7;
+          const reach = radius * (j % 2 ? 0.79 : 1.02);
+          puff(
+            Math.cos(angle) * reach,
+            Math.sin(angle) * reach - t * 5,
+            radius * 0.67,
+            fire[layer],
+          );
+        }
+        puff(0, -t * 5, radius, fire[layer]);
+      }
+    }
+    brush.globalAlpha = Math.min(1, (1 - t) * 3);
+    for (let j = 0; j < 12; j++) {
+      const angle = j * 2.4;
+      const distance = (16 + (j % 6)) * (1 - (1 - t) ** 4);
+      const x = Math.round(Math.cos(angle) * distance);
+      const y = Math.round(Math.sin(angle) * distance - 7 * t + 9 * t * t);
+      brush.fillStyle = j % 3 ? "#ff7525" : "#4d3141";
+      brush.fillRect(x - 1, y - 1, 3, 3);
+      brush.fillStyle = j % 3 ? "#fff397" : "#b66f55";
+      brush.fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+  cachedFrames = sheet;
+  return sheet;
 }
 
 export function explode(
   root: HTMLElement,
-  config: Config,
+  { cols, rows }: Config,
   hit: number,
   mines: number[],
   tile: number,
@@ -44,10 +76,10 @@ export function explode(
     mines.forEach(ignite);
     return;
   }
-  const { cols, rows } = config;
-  // Cap the backing store even on Retina displays and zoomed 40x40 boards.
+  // The canvas follows the grid when zoom or window size changes. A bounded
+  // low-resolution buffer preserves chunky pixels, including on Retina screens.
   const size = Math.min(
-    Math.max(16, Math.ceil(devicePixelRatio * tile)),
+    Math.max(8, Math.round(tile / 2)),
     Math.floor(1152 / Math.max(cols, rows)),
   );
   const layer = document.createElement("canvas");
@@ -60,121 +92,93 @@ export function explode(
     mines.forEach(ignite);
     return;
   }
-  const sprite = fireSprite();
-  const cx = ((hit % cols) + 0.5) * size,
-    cy = (Math.floor(hit / cols) + 0.5) * size;
-  // Light the closest mines first. A clockwise tie-break keeps equal-distance
-  // mines from flashing simultaneously on opposite sides of the board.
-  const bursts = mines
-    .map((i) => {
-      const x = ((i % cols) + 0.5) * size,
-        y = (Math.floor(i / cols) + 0.5) * size;
-      return {
-        i,
-        x,
-        y,
-        distance: (x - cx) ** 2 + (y - cy) ** 2,
-        angle: Math.atan2(y - cy, x - cx),
-        start: 0,
-        radius:
-          size * (mines.length > 400 ? 0.73 : 1.16) * (1 + (i % 5) * 0.075),
-      };
-    })
-    .sort((a, b) => a.distance - b.distance || a.angle - b.angle);
-  const gap = Math.max(16, Math.min(105, 1200 / Math.max(1, bursts.length)));
-  const lifetime = Math.min(310, 155 + gap * 2);
-  let next = 0,
-    nextTime = 115;
-  const sparks = Array.from({ length: 24 }, (_, i) => {
-    const angle = i * 2.4,
-      speed = size * (1.4 + ((i * 17) % 29) / 10);
+  ctx.imageSmoothingEnabled = false;
+  const frames = blastFrames();
+  const hitCol = hit % cols;
+  const hitRow = Math.floor(hit / cols);
+  const dense = mines.length + 1 > rows * cols * 0.35;
+  const bursts = [hit, ...mines].map((index) => {
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    const impact = index === hit;
+    const span = Math.round(size * (impact ? 5.6 : dense ? 1.95 : 2.95));
     return {
-      dx: Math.cos(angle) * speed,
-      dy: Math.sin(angle) * speed,
-      life: 360 + ((i * 83) % 300),
+      index,
+      distance: Math.hypot(col - hitCol, row - hitRow),
+      delay: 0,
+      duration: impact ? 825 : 615,
+      x: Math.round((col + 0.5) * size - span / 2),
+      y: Math.round((row + 0.5) * size - span / 2),
+      span,
     };
   });
+  bursts.sort((a, b) => a.distance - b.distance);
+  const range = bursts[bursts.length - 1].distance;
+  const sweep = Math.min(1300, 330 + range * 65);
+  for (const burst of bursts) {
+    if (burst.distance) burst.delay = 145 + (burst.distance / range) * sweep;
+  }
+
   root.append(layer);
-  let id = 0,
-    elapsed = 0,
-    last: number | undefined,
-    first = 0;
+  let id = 0;
+  let previousTime: number | undefined;
+  let elapsed = 0;
+  let first = 0;
+  let next = 1; // The view has already revealed the mine under the pointer.
   const stop = () => {
     cancelAnimationFrame(id);
     layer.remove();
-    // Release the bitmap even if the player stays on the results screen.
     layer.width = layer.height = 0;
   };
   const draw = (now: number) => {
     if (!layer.isConnected || reduced.matches) {
       if (layer.isConnected) {
-        for (; next < bursts.length; next++) ignite(bursts[next].i);
+        for (; next < bursts.length; next++) ignite(bursts[next].index);
       }
       stop();
       return;
     }
-    // Layout and painting the final board can delay the first few frames.
-    // Never let that consume the visible ignition.
-    if (last !== undefined) elapsed += Math.min(50, Math.max(0, now - last));
-    last = now;
+    // Never consume the first visible impact during layout or a tab switch.
+    if (previousTime !== undefined) elapsed += Math.min(64, now - previousTime);
+    previousTime = now;
     ctx.clearRect(0, 0, layer.width, layer.height);
-    // At most one new ignition per presented frame. Never catch up by
-    // detonating several mines together after a long frame or tab switch.
-    if (next < bursts.length && elapsed >= nextTime) {
-      const b = bursts[next++];
-      b.start = elapsed;
-      ignite(b.i);
-      nextTime = Math.max(nextTime + gap, elapsed);
-    }
-    while (first < next && elapsed >= bursts[first].start + lifetime) first++;
-    for (let j = first; j < next; j++) {
-      const b = bursts[j],
-        t = (elapsed - b.start) / lifetime;
-      const r = b.radius * (0.34 + 0.66 * Math.min(1, t * 3.6));
-      ctx.globalAlpha = 0.94 * Math.min(1, (1 - t) * 1.35);
-      ctx.drawImage(sprite, b.x - r, b.y - r, 2 * r, 2 * r);
-      if (t < 0.55) {
-        ctx.globalAlpha = 0.85 * (1 - t / 0.55);
-        ctx.strokeStyle = "#ffe9ab";
-        ctx.lineWidth = Math.max(1, size * 0.06);
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, size * (0.22 + t * 1.17), 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-    if (elapsed < 500) {
-      const t = elapsed / 500;
-      const r = size * (1.05 + 1.65 * (1 - (1 - t) ** 4));
-      ctx.globalAlpha = Math.min(1, (1 - t) * 1.45);
-      ctx.drawImage(sprite, cx - r, cy - r, r * 2, r * 2);
-      ctx.strokeStyle = "#fff2be";
-      ctx.globalAlpha = (1 - t) ** 2;
-      ctx.lineWidth = Math.max(1, size * 0.105 * (1 - t));
+    const wave = Math.max(0, (elapsed - 145) / sweep);
+    if (wave < 1) {
       ctx.beginPath();
-      ctx.arc(cx, cy, size * (0.55 + 3.5 * (1 - (1 - t) ** 2)), 0, Math.PI * 2);
+      ctx.arc(
+        (hitCol + 0.5) * size,
+        (hitRow + 0.5) * size,
+        size * (0.45 + range * wave),
+        0,
+        Math.PI * 2,
+      );
+      ctx.strokeStyle = "#ff6725";
+      ctx.globalAlpha = 0.32 * (1 - wave);
+      ctx.lineWidth = size * 0.5;
       ctx.stroke();
+      ctx.globalAlpha = 0.88 * (1 - wave);
+      ctx.lineWidth = Math.max(1, size * 0.1);
+      ctx.strokeStyle = "#fff19b";
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     }
-    if (elapsed < 660) {
-      ctx.lineCap = "round";
-      ctx.lineWidth = Math.max(1, size * 0.068);
-      ctx.strokeStyle = "#ffe4a1";
-      for (const s of sparks) {
-        const t = elapsed / s.life;
-        if (t >= 1) continue;
-        const d = 1 - (1 - t) ** 2,
-          x = cx + d * s.dx,
-          y = cy + d * s.dy + size * 1.8 * t * t;
-        ctx.globalAlpha = 1 - t;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(
-          x - s.dx * 0.115 * (1 - t),
-          y - (s.dy - size * 2 * t) * 0.115 * (1 - t),
-        );
-        ctx.stroke();
-      }
+    // Mines on the same wavefront ignite together, so even dense fields
+    // finish in about two seconds.
+    while (next < bursts.length && elapsed >= bursts[next].delay) {
+      ignite(bursts[next++].index);
     }
-    if (first === bursts.length && elapsed >= 660) stop();
+    while (
+      first < next &&
+      elapsed >= bursts[first].delay + bursts[first].duration
+    )
+      first++;
+    for (let i = first; i < next; i++) {
+      const { delay, duration, x, y, span } = bursts[i];
+      const frame = Math.floor(((elapsed - delay) / duration) * 24);
+      if (frame < 24)
+        ctx.drawImage(frames, frame * 48, 0, 48, 48, x, y, span, span);
+    }
+    if (first === bursts.length) stop();
     else id = requestAnimationFrame(draw);
   };
   id = requestAnimationFrame(draw);

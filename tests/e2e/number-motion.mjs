@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { withGamePage } from "../browser.mjs";
 
 await withGamePage(async (p) => {
+  await p.click("#level-toggle");
   await p.click("#custom-toggle");
   for (const [key, value] of Object.entries({ rows: 3, columns: 3, mines: 1 }))
     await p.fill("#custom-" + key, String(value));
@@ -80,6 +81,7 @@ await withGamePage(async (p) => {
   await center.press("Shift+Enter");
   await feedback("cleared", true);
   assert.equal(await p.getAttribute("#board", "data-state"), "won");
+  assert.equal(await p.locator("#fireworks").count(), 0);
   await effects.first().waitFor({ state: "detached", timeout: 2000 });
   assert.equal(await effects.count(), 0);
 });

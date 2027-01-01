@@ -1,97 +1,186 @@
-:root {
-  color-scheme: dark;
-}
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
+html {
+  /* useBoard scales one design pixel with the desktop window. */
+  font-size: 1px;
+}
 body {
-  min-height: 100vh;
   margin: 0;
-  padding: 0;
+  background: #123452;
+  font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
-  color: #fafafa;
-  background: #09090b;
-  font:
-    14px/1.55 "Segoe UI",
-    "Microsoft YaHei",
-    "PingFang SC",
-    sans-serif;
 }
-body::before {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse at 50%0,
-    rgba(250, 204, 21, 0.042),
-    transparent 44%
-  );
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
 }
-
-.svg-library {
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button:disabled {
+  cursor: default;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3rem solid #1477cf;
+  outline-offset: 2rem;
+}
+.sr-only {
   position: absolute;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
   overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .icon {
   display: block;
+  width: var(--icon-size, 18rem);
+  height: auto;
   flex: none;
-  width: var(--icon-size, 18px);
-  height: var(--icon-size, 18px);
   pointer-events: none;
 }
-
+.pixel-number {
+  display: inline-flex;
+  vertical-align: middle;
+  pointer-events: none;
+}
 .window {
-  margin: 0 auto;
-  background: #18181b;
-  box-shadow:
-    0 24px 80px rgba(0, 0, 0, 0.59),
-    0 4px 12px rgba(0, 0, 0, 0.38);
-  max-width: none;
-  height: 100dvh;
-  border: 0;
-  border-radius: 0;
+  --outline: #192a43;
+  --ink: #20344a;
+  --muted: #4d6270;
+  --paper: #fff2d1;
+  --light: #fffdea;
+  --rim: #f9d496;
+  --edge: #c8834c;
+  --key: #fff5da;
+  --lip: #edbd7b;
+  --track: #dec9a8;
+  --success: #16835d;
+  --danger: #bb3030;
+  --landscape: url("../assets/day.png");
+  --win-opacity: 0.62;
+  position: relative;
+  isolation: isolate;
+  height: 100vh;
   display: flex;
   flex-direction: column;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-button:focus {
-  outline: 2px solid #facc15;
-  outline-offset: 2px;
-}
-button:focus:not(:focus-visible) {
-  outline: 0;
-}
-
-.control {
-  --icon-size: 16px;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 13px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  white-space: nowrap;
-  font-size: 13px;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 16rem;
   font-weight: 650;
-  transition:
-    background-color 0.14s,
-    box-shadow 0.14s;
 }
-.control:active {
-  transform: translateY(1px);
+.window[data-night] {
+  --outline: #10142d;
+  --ink: #fff3cd;
+  --muted: #c9d6f0;
+  --paper: #364779;
+  --light: #758eca;
+  --rim: #283868;
+  --edge: #20284c;
+  --key: #485c90;
+  --lip: #2c3968;
+  --track: #1f2c51;
+  --success: #64e5ac;
+  --danger: #ff9588;
+  --mine-line: #bcd9ff;
+  --mine-fill: #1e2b51;
+  --mine-shine: #728fc9;
+  --landscape: url("../assets/night.png");
+  --win-opacity: 0.84;
 }
-.control:active:not(:disabled),
-.zoom button:active:not(:disabled),
-.undo:active {
-  transform: scale(0.97);
+.window::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--landscape) center/100% 100% no-repeat;
+  transition: opacity 380ms ease-out;
+}
+.window:has(#fireworks)::before {
+  opacity: var(--win-opacity);
+}
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20rem 14rem;
+}
+.cabinet {
+  position: relative;
+  isolation: isolate;
+}
+.cabinet::before,
+.cabinet::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  inset: 0;
+  --cut: 6rem;
+  --corner: calc(var(--cut) * 2);
+  --r1: calc(100% - var(--cut));
+  --r2: calc(100% - var(--corner));
+  clip-path: polygon(
+    var(--corner) 0,
+    var(--r2) 0,
+    var(--r2) var(--cut),
+    var(--r1) var(--cut),
+    var(--r1) var(--corner),
+    100% var(--corner),
+    100% var(--r2),
+    var(--r1) var(--r2),
+    var(--r1) var(--r1),
+    var(--r2) var(--r1),
+    var(--r2) 100%,
+    var(--corner) 100%,
+    var(--corner) var(--r1),
+    var(--cut) var(--r1),
+    var(--cut) var(--r2),
+    0 var(--r2),
+    0 var(--corner),
+    var(--cut) var(--corner),
+    var(--cut) var(--cut),
+    var(--corner) var(--cut)
+  );
+  background: var(--outline);
+}
+.cabinet::after {
+  --cut: 5rem;
+  inset: 4rem 4rem 5rem;
+  background: var(--paper);
+  box-shadow:
+    inset 0 -4rem var(--edge),
+    inset 0 -7rem var(--rim),
+    inset 0 0 0 4rem var(--light);
+}
+.play {
+  padding: 0 15rem;
+}
+.well {
+  display: flex;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) var(--track);
+  height: var(--well-height);
+  overscroll-behavior: contain;
 }

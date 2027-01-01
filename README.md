@@ -4,16 +4,17 @@ SparkSweep（星火扫雷）是一款用 Tauri 2、Vue 3 和 TypeScript 构建�
 
 [下载最新版本](https://github.com/winnerwly/spark-sweep/releases/latest) · Windows x64 安装程序和 macOS 通用磁盘映像。安装说明与校验值见发布页。
 
-界面和预设难度沿用原版扫雷 HTML。
+桌面版采用像素风格的山谷场景，支持日夜切换、通关烟花、全盘连锁爆炸和个人最佳成绩榜。场景图片、图标和数字均随应用打包，游玩无需联网。
 
 ## 项目结构
 
 | 目录                                    | 职责                                                                                                   |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [src/game](src/game/)                   | `engine.ts` 实现布雷、翻格和胜负判断，`useGameSession.ts` 管理计时、重开和恢复上局                     |
+| [src/game](src/game/)                   | `engine.ts` 实现游戏规则，`useGameSession.ts` 管理计时与重开，`records.ts` 保存和排序通关记录          |
 | [src/board](src/board/)                 | `BoardView.ts` 更新格子，`useBoard.ts` 管理布局、缩放和焦点，`useBoardInput.ts` 处理鼠标、触摸和快捷键 |
-| [src/board/effects](src/board/effects/) | `wave.ts` 绘制大面积展开，`explosion.ts` 绘制逐颗引爆                                                  |
-| [src/components](src/components/)       | 顶部操作栏、状态栏、自定义棋盘弹窗、图标和胜利彩纸                                                     |
+| [src/board/effects](src/board/effects/) | `wave.ts` 绘制大面积展开，`explosion.ts` 绘制从踩雷位置向外扩散的爆炸                                  |
+| [src/components](src/components/)       | 难度菜单、计数器、状态栏、自定义棋盘、个人记录和通关烟花                                               |
+| [src/assets](src/assets/)               | 日夜场景与标题图片。像素图标和数字定义在 [pixel.ts](src/pixel.ts)                                      |
 | [src/styles](src/styles/)               | `index.css` 按顺序引入基础样式、控件、面板、棋盘、动效和响应式布局                                     |
 | [src-tauri](src-tauri/)                 | Rust 桌面入口、窗口配置和打包资源，应用图标源文件为 `icons/icon.svg`                                   |
 | [tests](tests/)                         | `unit/` 规则单测、`e2e/` 浏览器交互测试、`bench/` 性能基准                                             |
@@ -39,7 +40,7 @@ npm run tauri dev
 
 ## 验证
 
-- `npm test` 运行规则测试。
+- `npm test` 运行游戏规则和个人记录测试。
 - `npm run build` 检查类型并打包前端。
 - 启动 `npm run dev` 后，在另一终端执行 `npm run test:e2e`，依次运行界面、数字反馈、展开波和爆炸测试。只需检查基本操作时可运行 `npm run test:ui`。
 - 浏览器脚本默认使用本机 Google Chrome。运行 `npx playwright install webkit` 后，可用 `BROWSER=webkit npm run test:e2e` 验证 WebKit。通过 `URL` 环境变量可指定其他预览地址。
@@ -47,17 +48,21 @@ npm run tauri dev
 ## 操作
 
 - 左键或 Enter 翻格，方向键移动。首次翻格开始计时。
+- 左上角可选初级、中级、高级、专家、大师或自定义棋盘。右上角的月亮或太阳按钮切换日夜场景，应用会在本机记住选择。
 - 按住 Ctrl 或 Shift 时，点击未翻开的格子可切换旗子，点击已翻开的数字仍可快速清理。键盘 Enter 遵循相同规则。松开修饰键后恢复原模式。点击插旗按钮可保持标记模式，Esc 退出。右键、F 或触屏长按可直接切换旗子。
 - 按住数字可预览周围未标记的格子，移出后松开可取消。旗数匹配时单击数字会快速翻格，错旗可能导致踩雷。
 - 底栏显示已翻开的安全格数量和安全格总数。右下角可缩小、适应窗口或放大棋盘。
 - 点击当前难度保留进度。按 F2 或点击重新开始可重开。误重开或切换难度后，在新局首次翻格或插旗前可用“恢复上局”、⌘Z 或 Ctrl+Z 返回上一局。计时从原来的开局时刻继续计算。恢复记录仅在当前窗口保留。
+- 点击「个人记录」查看总榜或各难度前十名。通关后点底部成绩可直接查看当前难度榜。查看榜单时本局继续计时，按 Esc 返回棋盘。
+- 个人榜在本机保存每个模式用时最短的 10 局，同秒成绩按通关先后排序。每条记录包含用时、难度、通关日期和时间，自定义局还会显示棋盘尺寸和雷数。若系统禁止存储，成绩仅在当前窗口有效。
+- 胜利时两侧会放烟花，踩雷时所有地雷依次引爆，包括已正确插旗的地雷。系统开启减少动态效果时直接显示结果。
 
 ## 大师模式性能回归
 
 先执行 `npm run build`，再用 `npx vite preview --port 1420 --strictPort` 启动生产版预览。以下命令在另一终端运行。测量时避免同时执行其他测试或编译。
 
 - `BROWSER=webkit npm run test:number` 验证按住预览、快速清理、旗数不匹配、取消、重开和减少动态效果。
-- `BROWSER=webkit npm run test:explosion` 检查爆心首帧、逐颗引爆、途中重开和减少动态效果。每帧最多点燃一颗新雷，只有未插旗的雷参与连锁爆炸。
+- `BROWSER=webkit npm run test:explosion` 检查爆心首帧、全盘连锁爆炸、正确插旗和错旗、密集雷区、途中重开和减少动态效果。
 - `BROWSER=webkit npm run test:wave` 验证 40 × 40 棋盘上展开波的方向、遮盖区域、操作打断、恢复上局和减少动态效果。
 - `BROWSER=webkit npm run bench:interaction` 在固定雷局上测试大师模式连续按下和松开数字，以及 40 × 40 棋盘一次翻开 1564 格的处理耗时和帧间隔。
 - `BROWSER=webkit npm run bench:master` 在相同的 24 × 36 棋盘上运行三轮，分别记录输入处理与布局耗时、帧间隔。默认窗口为 980 × 720。省略环境变量可用本机 Chrome 复测。

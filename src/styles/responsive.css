@@ -1,132 +1,43 @@
-@media (max-width: 960px) {
-  .control {
-    padding: 0 8px;
-    gap: 4px;
+@media (min-aspect-ratio: 192/100) {
+  .window::before {
+    background-size: cover;
+  }
+}
+@media (max-aspect-ratio: 112/100) {
+  .window::before {
+    background-size: cover;
+    background-position: right center;
   }
   .actions {
-    margin-left: auto;
+    gap: 7rem;
+  }
+  h1 img {
+    width: 210rem;
   }
 }
-
-@media (max-width: 880px) {
-  .top {
-    padding: 12px 15px;
+@media (max-aspect-ratio: 1/1) {
+  #records-toggle {
+    width: 46rem;
   }
+  #records-toggle span,
+  #board-size {
+    display: none;
+  }
+  #level-toggle {
+    min-width: 117rem;
+  }
+  h1 img {
+    width: 188rem;
+  }
+}
+@media (max-aspect-ratio: 5/6) {
   .titlebar {
-    grid-template-columns: auto 1fr auto;
-    gap: 8px;
-    padding-bottom: 11px;
-  }
-  .meters {
-    justify-self: center;
-  }
-  .meter {
-    min-width: 0;
-    padding: 0 12px;
-    gap: 6px;
-  }
-  .meter strong {
-    font-size: 19px;
-  }
-  .meter .icon {
-    --icon-size: 16px;
+    padding-inline: 10rem;
   }
   .actions {
-    gap: 6px;
+    gap: 4rem;
   }
-  .levels .control {
-    gap: 5px;
-  }
-  .levels small {
-    font-size: 10px;
-  }
-}
-
-@media (max-width: 740px) {
-  .levels .control:not(#custom-toggle) .icon {
-    display: none;
-  }
-  .actions .control {
-    font-size: 12px;
-    padding: 0 7px;
-  }
-  .meter {
-    padding: 0 8px;
-  }
-  .app-icon {
-    width: 38px;
-    height: 38px;
-  }
-  .identity {
-    gap: 7px;
-  }
-  .titlebar {
-    gap: 4px;
-  }
-  .statusline {
-    padding-inline: 14px;
-  }
-}
-
-@media (max-width: 620px) {
-  .titlebar {
-    grid-template-columns: 1fr auto;
-    row-gap: 10px;
-  }
-  .meters {
-    justify-self: end;
-  }
-  .meter {
-    --icon-size: 14px;
-  }
-  .controls {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-  }
-  .levels {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .levels .control {
-    --icon-size: 14px;
-    flex: 1;
-  }
-  .actions {
-    display: grid;
-    grid-template-columns: auto repeat(2, minmax(0, 1fr)) 44px;
-    grid-column: 1/-1;
-    justify-self: stretch;
-    margin: auto;
-  }
-  .top .actions {
-    display: flex;
-  }
-  #board {
-    --tile-size: 36px;
-    --frame: 14px;
-    --pad: 6px;
-  }
-  .custom-form {
-    gap: 9px;
-    padding: 14px;
-  }
-  .statusline {
-    margin: 0 -8px -8px;
-    padding: 4px 8px;
-  }
-  .progress .track {
-    display: none;
-  }
-  .progress {
-    font-size: 10px;
-  }
-  .zoom button {
-    width: 26px;
-  }
-}
-
-@media (max-width: 345px) {
-  .meter .icon {
-    display: none;
+  h1 img {
+    width: 172rem;
   }
 }
