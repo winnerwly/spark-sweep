@@ -2,16 +2,18 @@
 
 import argparse
 import json
+import struct
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from dmgbuild import build_dmg
 from ds_store import DSStore
-from mac_alias import Alias
+from mac_alias import Alias, bookmark
 
 TAURI = Path(__file__).resolve().parents[1]
-LAYOUT = json.loads((TAURI / "tauri.conf.json").read_text())["bundle"]["macOS"]["dmg"]
+CONFIG = json.loads((TAURI / "tauri.conf.json").read_text())
+LAYOUT = CONFIG["bundle"]["macOS"]["dmg"]
 SIZE = LAYOUT["windowSize"]
 WINDOW = ((180, 130), (SIZE["width"], SIZE["height"]))
 
@@ -19,6 +21,34 @@ WINDOW = ((180, 130), (SIZE["width"], SIZE["height"]))
 def position(key):
     point = LAYOUT[key]
     return point["x"], point["y"]
+
+
+class FinderBackground:
+    def mounted(self, mount, settings):
+        self.root = Path(mount)
+
+    def on_build(self, event):
+        if (event.get("type"), event.get("operation")) != (
+            "operation::finished", "dsstore::create"
+        ):
+            return
+        # mac-alias 2.2.2 assumes an internal disk for every bookmark. Finder
+        # then looks for the TIFF on the startup disk instead of the DMG.
+        with DSStore.open(str(self.root / ".DS_Store"), "r+") as store:
+            record = store["."]["pBBk"]
+            fields = record.tocs[0][1]
+            key = bookmark.kBookmarkVolumeProperties
+            flags, mask, reserved = struct.unpack("<QQQ", fields[key].bytes)
+            flags &= ~bookmark.kCFURLVolumeIsInternal
+            flags |= (
+                bookmark.kCFURLVolumeIsDiskImage
+                | bookmark.kCFURLVolumeIsReadOnly
+                | bookmark.kCFURLVolumeIsEjectable
+                | bookmark.kCFURLVolumeIsRemovable
+            )
+            fields[key] = bookmark.Data(struct.pack("<QQQ", flags, mask, reserved))
+            fields[bookmark.kBookmarkVolumeURL] = bookmark.URL(self.root.as_uri() + "/")
+            store["."]["pBBk"] = record
 
 
 def verify(image, locations):
@@ -50,6 +80,12 @@ def verify(image, locations):
                 alias = Alias.from_bytes(view["backgroundImageAlias"])
                 if alias.target.cnid != (root / ".background.tiff").stat().st_ino:
                     raise ValueError("访达无法定位安装背景")
+                subprocess.run(
+                    ["swift", TAURI / "dmg/verify-background.swift", root / ".background.tiff",
+                     str(SIZE["width"]), str(SIZE["height"])],
+                    input=store["."]["pBBk"].to_bytes(),
+                    check=True,
+                )
         finally:
             subprocess.run(["hdiutil", "detach", "-quiet", root], check=True)
 
@@ -69,7 +105,9 @@ def main():
         "应用程序": position("applicationFolderPosition"),
     }
     # Keep FinderInfo off the signed bundle. Finder manages the .app extension.
+    background = FinderBackground()
     settings = {
+        "create_hook": background.mounted,
         "format": "UDZO",
         "files": [str(args.app.resolve())],
         "symlinks": {"应用程序": "/Applications"},
@@ -80,7 +118,10 @@ def main():
         "icon_size": 100,
         "text_size": 14,
     }
-    build_dmg(str(args.image), "星火扫雷", settings=settings)
+    build_dmg(
+        str(args.image), f"星火扫雷 {CONFIG['version']}",
+        settings=settings, callback=background.on_build,
+    )
     verify(args.image, locations)
     print(f"已验证安装包 {args.image}")
 

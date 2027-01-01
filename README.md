@@ -36,7 +36,7 @@ npm run tauri dev
 
 打开 DMG 后，将左侧的「扫雷」拖到右侧的「应用程序」。两个图标由访达提供。可编辑的[安装背景](src-tauri/dmg/background.html)沿用游戏的山谷和标题。修改背景后，在装有 Chrome 的 Mac 上运行 `node src-tauri/dmg/render.mjs` 更新普通屏和 Retina 两份图片。窗口大小和图标坐标由 [Tauri 配置](src-tauri/tauri.conf.json) 中的 `bundle.macOS.dmg` 控制。
 
-在仓库根目录执行以下命令可复现发布流程中的安装窗口。示例使用本机架构和临时签名，输出文件需使用新路径。打包脚本会挂载成品，校验签名、拖拽目标、背景引用和图标位置，再卸载。
+在仓库根目录执行以下命令可复现发布流程中的安装窗口。示例使用本机架构和临时签名，输出文件需使用新路径。打包脚本会只读挂载成品，校验签名、拖拽目标和图标位置，并用 macOS 解析访达的背景书签，确认能从该卷加载正确尺寸的图片。
 
 ```sh
 npm run tauri build -- --bundles app
