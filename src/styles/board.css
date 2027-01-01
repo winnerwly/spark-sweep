@@ -1,12 +1,15 @@
-#board {
-  --tile-size: 38px;
-  --pad: 5px;
+#board,
+#launch {
   --board-bezel: #9b673f;
   --board-rim: #fffdea;
   --recess: #274951;
   --grid: #d8c6a4;
   --reveal: #fff3d4;
   --marked: #ffd673;
+}
+#board {
+  --tile-size: 38px;
+  --pad: 5px;
   position: relative;
   width: calc(var(--columns, 9) * var(--tile-size) + 2 * var(--pad));
   padding: var(--pad);
@@ -31,7 +34,7 @@
     4px 4px
   );
 }
-.window[data-night] #board {
+.window[data-night] :is(#board, #launch) {
   --board-bezel: #151c39;
   --board-rim: #758eca;
   --recess: #111b37;

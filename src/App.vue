@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useTemplateRef } from "vue";
+import dayScene from "./assets/day.png";
+import nightScene from "./assets/night.png";
 import { presets, type Config } from "./game/engine";
 import { useGameSession } from "./game/useGameSession";
 import { useBoard } from "./board/useBoard";
 import { useBoardInput } from "./board/useBoardInput";
 import CustomGameDialog from "./components/CustomGameDialog.vue";
 import GameHeader from "./components/GameHeader.vue";
+import GameLaunch from "./components/GameLaunch.vue";
 import GameStatus from "./components/GameStatus.vue";
 import GameMeters from "./components/GameMeters.vue";
 import RecordsPanel from "./components/RecordsPanel.vue";
@@ -15,6 +18,7 @@ const header = useTemplateRef<InstanceType<typeof GameHeader>>("header");
 const custom = useTemplateRef<InstanceType<typeof CustomGameDialog>>("custom");
 const recordsMode = ref<number | "all" | null>(null);
 const viewingRecords = computed(() => recordsMode.value !== null);
+const launching = ref(!matchMedia("(prefers-reduced-motion: reduce)").matches);
 const themeKey = "spark-sweep.theme";
 const night = ref(false);
 try {
@@ -123,10 +127,17 @@ function toggleFlagMode() {
 <template>
   <main
     class="window"
+    :data-launch="launching ? '' : undefined"
     :data-night="night ? '' : undefined"
     @pointermove="keyboard = false"
     @pointerdown="keyboard = false"
   >
+    <img
+      class="landscape"
+      :src="night ? nightScene : dayScene"
+      alt=""
+      draggable="false"
+    />
     <GameHeader
       ref="header"
       :config="config"
@@ -138,6 +149,13 @@ function toggleFlagMode() {
       @select-level="selectLevel"
       @customize="custom?.dialog?.showModal()"
     />
+    <Transition name="launch">
+      <GameLaunch
+        v-if="launching"
+        :style="boardStyle"
+        @done="launching = false"
+      />
+    </Transition>
     <div class="stage" @click.self="viewingRecords && closeRecords()">
       <div v-show="!viewingRecords" class="play cabinet" :style="cabinetStyle">
         <GameMeters

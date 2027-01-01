@@ -75,7 +75,6 @@ input:focus-visible {
   --track: #dec9a8;
   --success: #16835d;
   --danger: #bb3030;
-  --landscape: url("../assets/day.png");
   --win-opacity: 0.62;
   position: relative;
   isolation: isolate;
@@ -103,18 +102,18 @@ input:focus-visible {
   --mine-line: #bcd9ff;
   --mine-fill: #1e2b51;
   --mine-shine: #728fc9;
-  --landscape: url("../assets/night.png");
   --win-opacity: 0.84;
 }
-.window::before {
-  content: "";
+.landscape {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--landscape) center/100% 100% no-repeat;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   transition: opacity 380ms ease-out;
 }
-.window:has(#fireworks)::before {
+.window:has(#fireworks) .landscape {
   opacity: var(--win-opacity);
 }
 .stage {

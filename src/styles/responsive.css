@@ -1,12 +1,12 @@
 @media (min-aspect-ratio: 192/100) {
-  .window::before {
-    background-size: cover;
+  .landscape {
+    object-fit: cover;
   }
 }
 @media (max-aspect-ratio: 112/100) {
-  .window::before {
-    background-size: cover;
-    background-position: right center;
+  .landscape {
+    object-fit: cover;
+    object-position: right center;
   }
   .actions {
     gap: 7rem;

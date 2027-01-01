@@ -59,11 +59,12 @@ mkdir -p release
 
 - `npm test` 运行游戏规则和个人记录测试。
 - `npm run build` 检查类型并打包前端。
-- 启动 `npm run dev` 后，在另一终端执行 `npm run test:e2e`，依次运行界面、数字反馈、展开波和爆炸测试。只需检查基本操作时可运行 `npm run test:ui`。
+- 启动 `npm run dev` 后，在另一终端执行 `npm run test:e2e`，依次运行载入动画、界面、数字反馈、展开波和爆炸测试。只需检查基本操作时可运行 `npm run test:ui`。
 - 浏览器脚本默认使用本机 Google Chrome。运行 `npx playwright install webkit` 后，可用 `BROWSER=webkit npm run test:e2e` 验证 WebKit。通过 `URL` 环境变量可指定其他预览地址。
 
 ## 操作
 
+- 启动时点击画面，或按 Enter、空格、Esc 可跳过载入动画。开启系统的“减少动态效果”后会直接进入棋盘。重开和切换难度不会重播动画。
 - 左键或 Enter 翻格，方向键移动。首次翻格开始计时。
 - 左上角可选初级、中级、高级、专家、大师或自定义棋盘。右上角的月亮或太阳按钮切换日夜场景，应用会在本机记住选择。
 - 按住 Ctrl 或 Shift 时，点击未翻开的格子可切换旗子，点击已翻开的数字仍可快速清理。键盘 Enter 遵循相同规则。松开修饰键后恢复原模式。点击插旗按钮可保持标记模式，Esc 退出。右键、F 或触屏长按可直接切换旗子。
