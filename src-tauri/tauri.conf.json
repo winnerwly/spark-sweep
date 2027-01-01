@@ -26,6 +26,14 @@
   },
   "bundle": {
     "active": true,
+    "macOS": {
+      "dmg": {
+        "background": "dmg/background.png",
+        "windowSize": { "width": 720, "height": 460 },
+        "appPosition": { "x": 222, "y": 241 },
+        "applicationFolderPosition": { "x": 498, "y": 241 }
+      }
+    },
     "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"]
   }
 }

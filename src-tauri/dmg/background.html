@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>星火扫雷 · 拖拽安装</title>
+    <link rel="stylesheet" href="../../src/styles/base.css" />
+    <style>
+      .window {
+        width: 720px;
+        height: 460px;
+        align-items: center;
+        padding-top: 9px;
+        gap: 12px;
+      }
+      .logo {
+        width: 264px;
+      }
+      .cabinet {
+        width: 484px;
+        height: 246px;
+        padding: 6px 16px 21px;
+        filter: drop-shadow(4px 6px #142b494d);
+      }
+      h1 {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        height: 55px;
+        padding: 0 11px;
+        font-size: 19px;
+        font-weight: 750;
+      }
+      h1::before,
+      h1::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        background: #e8ab68;
+        border: 2px solid #9a5d34;
+        box-shadow:
+          inset 0 2px #ffd78b,
+          0 2px #fffdea;
+      }
+      .tray {
+        background: #fffbed;
+        border: 3px solid #be8d5a;
+        box-shadow:
+          inset 0 4px #f4dfb6,
+          0 2px var(--light);
+        height: 164px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding-bottom: 20px;
+        clip-path: polygon(
+          5px 0,
+          calc(100% - 5px) 0,
+          calc(100% - 5px) 5px,
+          100% 5px,
+          100% calc(100% - 5px),
+          calc(100% - 5px) calc(100% - 5px),
+          calc(100% - 5px) 100%,
+          5px 100%,
+          5px calc(100% - 5px),
+          0 calc(100% - 5px),
+          0 5px,
+          5px 5px
+        );
+      }
+    </style>
+  </head>
+  <body>
+    <main class="window">
+      <img class="logo" src="../../src/assets/logo.png" alt="星火扫雷" />
+      <section class="cabinet">
+        <h1>将「扫雷」拖到「应用程序」即可安装</h1>
+        <!-- Finder supplies both draggable icons and their localized labels. -->
+        <div class="tray">
+          <svg
+            width="108"
+            height="60"
+            viewBox="0 0 36 20"
+            fill="none"
+            shape-rendering="crispEdges"
+            aria-hidden="true"
+          >
+            <path
+              fill="#192a43"
+              d="M22 0h3v2h3v2h3v2h3v2h2v4h-2v2h-3v2h-3v2h-3v2h-3v-6H8V6h14z"
+            />
+            <path
+              fill="#e17827"
+              d="M23 1h1v2h3v2h3v2h3v2h2v2h-2v2h-3v2h-3v2h-3v2h-1v-6H9V7h14z"
+            />
+            <path
+              fill="#ffd13d"
+              d="M23 1h1v2h3v2h3v2h3v2h2v1h-2v2h-3v2h-3v2h-3v1h-1v-6H9V7h14z"
+            />
+            <path
+              fill="#fff6a2"
+              d="M23 1h1v2h3v2h3v2h3v2h-1V8h-3V6h-3V4h-3zM9 7h15v1H9z"
+            />
+            <path fill="#192a43" d="M3 6h3v8H3zM0 7h1v6H0z" />
+            <path fill="#ffb632" d="M4 7h1v6H4z" />
+          </svg>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

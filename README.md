@@ -32,6 +32,23 @@ npm run tauri dev
 
 运行 `npm run tauri build` 构建当前平台的安装包。产物在 `src-tauri/target/release/bundle/`。仅开发前端时使用 `npm run dev`。
 
+### macOS 拖拽安装窗口
+
+打开 DMG 后，将左侧的「扫雷」拖到右侧的「应用程序」。两个图标由访达提供。可编辑的[安装背景](src-tauri/dmg/background.html)沿用游戏的山谷和标题。修改背景后，在装有 Chrome 的 Mac 上运行 `node src-tauri/dmg/render.mjs` 更新普通屏和 Retina 两份图片。窗口大小和图标坐标由 [Tauri 配置](src-tauri/tauri.conf.json) 中的 `bundle.macOS.dmg` 控制。
+
+在仓库根目录执行以下命令可复现发布流程中的安装窗口。示例使用本机架构和临时签名，输出文件需使用新路径。打包脚本会挂载成品，校验签名、拖拽目标、背景引用和图标位置，再卸载。
+
+```sh
+npm run tauri build -- --bundles app
+stage=$(mktemp -d)
+ditto src-tauri/target/release/bundle/macos/扫雷.app "$stage/扫雷.app"
+codesign --force --sign - "$stage/扫雷.app"
+python3 -m venv "$stage/tools"
+"$stage/tools/bin/python" -m pip install -r src-tauri/dmg/requirements.txt
+mkdir -p release
+"$stage/tools/bin/python" src-tauri/dmg/build.py "$stage/扫雷.app" release/星火扫雷.dmg
+```
+
 ## 发布
 
 推送与项目版本对应的标签（如 `v0.2.4`）会触发 [Release 工作流](.github/workflows/release.yml)。GitHub Actions 在 Windows 和 macOS 上分别测试并打包，两端成功后才创建公开 Release，附带安装包和 `SHA256SUMS.txt`。发布说明取自 `docs/releases/<标签>.md`，缺省时由 GitHub 自动生成。普通分支提交不会触发发布。

@@ -64,9 +64,16 @@ jobs:
           lipo "$app/Contents/MacOS/saolei" -verify_arch x86_64 arm64
           codesign --force --sign - "$app"
           codesign --verify --deep --strict "$app"
-          ln -s /Applications "$stage/Applications"
-          hdiutil create -volname 扫雷 -srcfolder "$stage" -format UDZO "$dmg"
-          hdiutil verify "$dmg"
+          if [[ -f src-tauri/dmg/build.py ]]; then
+            python3 -m venv "$stage/tools"
+            "$stage/tools/bin/python" -m pip install -r src-tauri/dmg/requirements.txt
+            "$stage/tools/bin/python" src-tauri/dmg/build.py "$app" "$dmg"
+          else
+            # Retried releases can check out a tag from before the custom DMG.
+            ln -s /Applications "$stage/Applications"
+            hdiutil create -volname 扫雷 -srcfolder "$stage" -format UDZO "$dmg"
+            hdiutil verify "$dmg"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.platform }}
